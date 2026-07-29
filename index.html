@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>票券套圖產生器</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.ticket-image-clip {
+    clip-path: url(#ticketClipPath);
+    -webkit-clip-path: url(#ticketClipPath);
+}
+</style>
+
+</head>
+
+
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col items-center justify-center p-4">
+
+
+<!-- 票券裁切比例 60:120 -->
+<svg width="0" height="0" class="absolute overflow-hidden">
+<defs>
+
+<clipPath id="ticketClipPath" clipPathUnits="objectBoundingBox">
+
+<path d="
+M 0.07 0
+A 0.07 0.035 0 0 1 0 0.035
+L 0 0.965
+A 0.07 0.035 0 0 1 0.07 1
+
+L 0.12 1
+A 0.045 0.052 0 0 1 0.17 1
+
+L 0.23 1
+A 0.045 0.052 0 0 1 0.28 1
+
+L 0.34 1
+A 0.045 0.052 0 0 1 0.39 1
+
+L 0.45 1
+A 0.045 0.052 0 0 1 0.50 1
+
+L 0.56 1
+A 0.045 0.052 0 0 1 0.61 1
+
+L 0.67 1
+A 0.045 0.052 0 0 1 0.72 1
+
+L 0.78 1
+A 0.045 0.052 0 0 1 0.83 1
+
+L 0.88 1
+
+A 0.07 0.035 0 0 1 0.95 0.965
+
+L 0.95 0.035
+
+A 0.07 0.035 0 0 1 0.88 0
+
+L 0.83 0
+
+A 0.045 0.052 0 0 1 0.78 0
+
+L 0.72 0
+
+A 0.045 0.052 0 0 1 0.67 0
+
+L 0.61 0
+
+A 0.045 0.052 0 0 1 0.56 0
+
+L 0.50 0
+
+A 0.045 0.052 0 0 1 0.45 0
+
+L 0.39 0
+
+A 0.045 0.052 0 0 1 0.34 0
+
+L 0.28 0
+
+A 0.045 0.052 0 0 1 0.23 0
+
+L 0.17 0
+
+A 0.045 0.052 0 0 1 0.12 0
+
+L 0.07 0
+
+Z
+"/>
+
+</clipPath>
+
+</defs>
+</svg>
+
+
+
+<div class="max-w-md w-full bg-neutral-100 border border-neutral-200 rounded-2xl shadow-xl p-6">
+
+
+<h1 class="text-xl font-bold text-center mb-2">
+票券套圖產生器
+</h1>
+
+<p class="text-xs text-neutral-500 text-center mb-6">
+上傳62×122mm設計稿，自動產生收藏圖與明信片圖
+</p>
+
+
+
+<!-- 預覽區 -->
+
+<div class="relative p-3 bg-white rounded-xl shadow-md">
+
+
+<div id="ticket"
+class="relative w-[280px] h-[560px] mx-auto overflow-hidden cursor-pointer"
+onclick="document.getElementById('imageUpload').click()">
+
+
+
+<img id="previewImage"
+src=""
+class="
+absolute inset-0
+w-full h-full
+object-cover
+ticket-image-clip
+hidden
+">
+
+
+
+<div id="placeholderText"
+class="
+absolute inset-0
+flex flex-col
+items-center
+justify-center
+text-neutral-400
+text-sm
+text-center
+ticket-image-clip
+">
+
+<div class="text-4xl mb-3">
+🖼️
+</div>
+
+<div>
+點擊上傳票券設計圖
+</div>
+
+</div>
+
+
+
+<div class="
+absolute inset-0
+bg-black/40
+opacity-0
+hover:opacity-100
+transition
+flex
+items-center
+justify-center
+text-white
+">
+更換圖片
+</div>
+
+
+</div>
+
+</div>
+
+
+
+<input
+type="file"
+id="imageUpload"
+accept="image/*"
+class="hidden"
+onchange="loadPreview(event)"
+>
+
+<!-- 下載按鈕 -->
+
+<div class="mt-6 flex flex-col gap-3">
+
+<button
+onclick="downloadMobileImage()"
+class="
+bg-rose-600
+text-white
+font-bold
+py-3
+rounded-xl
+hover:bg-rose-500
+transition
+">
+📱 下載手機收藏圖
+<br>
+<span class="text-xs font-normal">
+1200×900px｜4:3比例
+</span>
+</button>
+
+
+<button
+onclick="downloadPostcardImage()"
+class="
+bg-amber-600
+text-white
+font-bold
+py-3
+rounded-xl
+hover:bg-amber-500
+transition
+">
+💌 下載明信片印刷圖
+<br>
+<span class="text-xs font-normal">
+148×100mm｜300dpi
+</span>
+</button>
+
+
+</div>
+
+
+</div>
+
+
+
+
+
+<!-- 
+=========================
+匯出用 SVG
+只負責票券裁切
+=========================
+-->
+
+<svg
+id="exportSvg"
+width="600"
+height="1200"
+viewBox="0 0 600 1200"
+xmlns="http://www.w3.org/2000/svg"
+style="display:none;"
+>
+
+
+<defs>
+
+<clipPath id="exportClipPath">
+
+
+<path d="
+M42 0
+A42 42 0 0 1 0 42
+L0 1158
+A42 42 0 0 1 42 1200
+
+
+L72 1200
+A27 62.4 0 0 1 102 1200
+
+L138 1200
+A27 62.4 0 0 1 168 1200
+
+L204 1200
+A27 62.4 0 0 1 234 1200
+
+L270 1200
+A27 62.4 0 0 1 300 1200
+
+L336 1200
+A27 62.4 0 0 1 366 1200
+
+L402 1200
+A27 62.4 0 0 1 432 1200
+
+L468 1200
+A27 62.4 0 0 1 498 1200
+
+
+L528 1200
+A42 42 0 0 1 570 1158
+
+
+L570 42
+
+A42 42 0 0 1 528 0
+
+
+L498 0
+A27 62.4 0 0 1 468 0
+
+L432 0
+A27 62.4 0 0 1 402 0
+
+L366 0
+A27 62.4 0 0 1 336 0
+
+L300 0
+A27 62.4 0 0 1 270 0
+
+L234 0
+A27 62.4 0 0 1 204 0
+
+L168 0
+A27 62.4 0 0 1 138 0
+
+L102 0
+A27 62.4 0 0 1 72 0
+
+L42 0
+Z
+"/>
+
+
+</clipPath>
+
+</defs>
+
+
+<image
+id="exportImage"
+href=""
+width="600"
+height="1200"
+preserveAspectRatio="xMidYMid slice"
+clip-path="url(#exportClipPath)"
+/>
+
+
+</svg>
+
+
+
+
+
+<script>
+
+
+function loadPreview(event){
+
+const reader = new FileReader();
+
+
+reader.onload=function(){
+
+const img=document.getElementById("previewImage");
+
+const placeholder=document.getElementById("placeholderText");
+
+
+img.src=reader.result;
+
+img.classList.remove("hidden");
+
+placeholder.classList.add("hidden");
+
+
+}
+
+
+if(event.target.files[0]){
+
+reader.readAsDataURL(event.target.files[0]);
+
+}
+
+
+}
+
+// 將目前票券轉成 SVG PNG
+function createTicketPNG(width, height, callback){
+
+
+const previewImage=document.getElementById("previewImage");
+
+
+if(
+previewImage.classList.contains("hidden")
+||
+!previewImage.src
+){
+
+alert("請先上傳票券設計圖！");
+return;
+
+}
+
+
+
+const exportImage=document.getElementById("exportImage");
+
+exportImage.setAttribute(
+"href",
+previewImage.src
+);
+
+
+
+const svg=document.getElementById("exportSvg");
+
+
+const svgString=
+new XMLSerializer()
+.serializeToString(svg);
+
+
+
+const blob=
+new Blob(
+[svgString],
+{
+type:"image/svg+xml;charset=utf-8"
+}
+);
+
+
+
+const url=
+URL.createObjectURL(blob);
+
+
+
+const img=new Image();
+
+
+
+img.onload=function(){
+
+
+
+const canvas=document.createElement("canvas");
+
+canvas.width=width;
+canvas.height=height;
+
+
+const ctx=canvas.getContext("2d");
+
+ctx.imageSmoothingEnabled=true;
+ctx.imageSmoothingQuality="high";
+
+
+
+/*
+先放白底
+*/
+ctx.fillStyle="#ffffff";
+
+ctx.fillRect(
+0,
+0,
+width,
+height
+);
+
+
+
+/*
+依照比例縮放票券
+*/
+const ratio=
+Math.min(
+width/600,
+height/1200
+);
+
+
+
+const ticketWidth=
+600*ratio;
+
+
+const ticketHeight=
+1200*ratio;
+
+
+
+const x=
+(width-ticketWidth)/2;
+
+
+const y=
+(height-ticketHeight)/2;
+
+
+
+ctx.drawImage(
+img,
+x,
+y,
+ticketWidth,
+ticketHeight
+);
+
+
+
+canvas.toBlob(function(blob){
+
+
+const downloadURL=
+URL.createObjectURL(blob);
+
+
+callback(downloadURL);
+
+
+
+URL.revokeObjectURL(url);
+
+
+},"image/png");
+
+
+
+};
+
+
+
+img.src=url;
+
+
+
+}
+
+
+
+
+
+
+
+// =======================
+// 📱 手機收藏圖
+// 1200 × 900
+// 4:3
+// =======================
+
+
+function downloadMobileImage(){
+
+
+createTicketPNG(
+900,
+1200,
+function(url){
+
+
+const a=document.createElement("a");
+
+a.href=url;
+
+a.download=
+"ticket_mobile_900x1200.png";
+
+
+a.click();
+
+
+});
+
+
+}
+
+
+
+
+
+
+
+
+// =======================
+// 💌 明信片印刷圖
+// 148×100mm
+// 300dpi
+// =======================
+//
+// 148mm × 300dpi ÷ 25.4
+// = 1748px
+//
+// 100mm × 300dpi ÷ 25.4
+// = 1181px
+//
+// =======================
+
+
+function downloadPostcardImage(){
+
+
+createTicketPNG(
+1181,
+1748,
+function(url){
+
+
+const a=document.createElement("a");
+
+a.href=url;
+
+
+a.download=
+"ticket_postcard_100x148mm_300dpi.png";
+
+
+a.click();
+
+
+});
+
+
+}
+
+
+
+
+</script>
+
+
+</body>
+
+</html>
